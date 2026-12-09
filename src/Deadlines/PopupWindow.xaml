@@ -1,0 +1,304 @@
+<Window x:Class="Deadlines.PopupWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:Deadlines.ViewModels"
+        xmlns:m="clr-namespace:Deadlines.Models"
+        Title="Deadlines" Width="384" Height="560"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True"
+        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        Foreground="{DynamicResource Fg}">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="Vis" />
+
+        <Style x:Key="IconButton" TargetType="Button">
+            <Setter Property="FontFamily" Value="{DynamicResource IconFont}" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Foreground" Value="{DynamicResource Fg2}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="b" Background="Transparent" CornerRadius="4" Padding="6,4">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="{DynamicResource Hover}" />
+                                <Setter Property="Foreground" Value="{DynamicResource Fg}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="LinkButton" TargetType="Button">
+            <Setter Property="Foreground" Value="{DynamicResource Fg}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="b" Background="Transparent" CornerRadius="4" Padding="8,4">
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="{DynamicResource Hover}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SectionTitle" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,4,0,6" />
+        </Style>
+
+        <!-- A calendar / task list checkbox in Settings -->
+        <DataTemplate x:Key="SourceToggleTemplate" DataType="{x:Type vm:SourceToggle}">
+            <CheckBox IsChecked="{Binding IsSelected}" Margin="0,0,0,2" MinHeight="28">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="8" Height="8" Fill="{Binding Dot}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" MaxWidth="260" />
+                </StackPanel>
+            </CheckBox>
+        </DataTemplate>
+
+        <!-- One row in the list -->
+        <DataTemplate x:Key="RowTemplate" DataType="{x:Type vm:DeadlineRow}">
+            <Border x:Name="row" Background="Transparent" Padding="14,7" Cursor="Hand"
+                    ToolTip="Click to open in Google">
+                <Border.InputBindings>
+                    <MouseBinding MouseAction="LeftClick" Command="{Binding Open}" />
+                </Border.InputBindings>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid Width="14" Margin="0,0,6,0" VerticalAlignment="Center">
+                        <Ellipse x:Name="dot" Width="8" Height="8" Fill="{Binding Dot}" HorizontalAlignment="Left" />
+                        <TextBlock x:Name="taskIcon" Text="&#xE739;" FontFamily="{DynamicResource IconFont}" FontSize="12"
+                                   Foreground="{Binding Dot}" Visibility="Collapsed" HorizontalAlignment="Left"
+                                   ToolTip="Google Task" />
+                    </Grid>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding DateLabel}" FontSize="11.5" Foreground="{DynamicResource Fg2}"
+                                   TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
+                    </StackPanel>
+                    <Button x:Name="done" Grid.Column="2" Style="{StaticResource IconButton}" Content="&#xE930;"
+                            Command="{Binding Done}" Visibility="Hidden" Margin="6,0,2,0"
+                            ToolTip="Hide from this list (doesn't change Google Calendar)" />
+                    <TextBlock x:Name="rel" Grid.Column="3" Text="{Binding RelativeLabel}" FontWeight="SemiBold"
+                               FontSize="12" VerticalAlignment="Center" Foreground="{DynamicResource Fg2}"
+                               Typography.NumeralAlignment="Tabular" Margin="4,0,0,0" />
+                </Grid>
+            </Border>
+            <DataTemplate.Triggers>
+                <Trigger SourceName="row" Property="IsMouseOver" Value="True">
+                    <Setter TargetName="row" Property="Background" Value="{DynamicResource Hover}" />
+                    <Setter TargetName="done" Property="Visibility" Value="Visible" />
+                </Trigger>
+                <DataTrigger Binding="{Binding Urgency}" Value="{x:Static m:Urgency.Overdue}">
+                    <Setter TargetName="rel" Property="Foreground" Value="{DynamicResource Red}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Urgency}" Value="{x:Static m:Urgency.Now}">
+                    <Setter TargetName="rel" Property="Foreground" Value="{DynamicResource Accent}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsTask}" Value="True">
+                    <Setter TargetName="dot" Property="Visibility" Value="Collapsed" />
+                    <Setter TargetName="taskIcon" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Urgency}" Value="{x:Static m:Urgency.Soon}">
+                    <Setter TargetName="rel" Property="Foreground" Value="{DynamicResource Orange}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Urgency}" Value="{x:Static m:Urgency.Near}">
+                    <Setter TargetName="rel" Property="Foreground" Value="{DynamicResource Yellow}" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </Window.Resources>
+
+    <!-- Margin leaves room for the shadow. -->
+    <Border Margin="12" CornerRadius="8" Background="{DynamicResource Bg}"
+            BorderBrush="{DynamicResource Line}" BorderThickness="1">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="16" ShadowDepth="3" Opacity="0.28" />
+        </Border.Effect>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Header -->
+            <Grid Margin="14,10,8,8">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="Deadlines" FontSize="15" FontWeight="SemiBold" />
+                    <Border Background="{DynamicResource Chip}" CornerRadius="8" Padding="7,0" Margin="8,1,0,0"
+                            VerticalAlignment="Center" Visibility="{Binding ShowList, Converter={StaticResource Vis}}">
+                        <TextBlock Text="{Binding Count}" FontSize="11.5" FontWeight="SemiBold" />
+                    </Border>
+                </StackPanel>
+                <Button HorizontalAlignment="Right" Style="{StaticResource IconButton}" Content="&#xE72C;"
+                        Command="{Binding RefreshCommand}" ToolTip="Refresh"
+                        Visibility="{Binding IsConnected, Converter={StaticResource Vis}}" />
+            </Grid>
+
+            <!-- Error line + divider -->
+            <StackPanel Grid.Row="1">
+                <TextBlock Text="{Binding Error}" Foreground="{DynamicResource Red}" FontSize="12" TextWrapping="Wrap"
+                           Margin="14,0,14,8" Visibility="{Binding HasError, Converter={StaticResource Vis}}" />
+                <Border Height="1" Background="{DynamicResource Line}" />
+            </StackPanel>
+
+            <!-- Content -->
+            <Grid Grid.Row="2">
+                <!-- Not set up (developer forgot the Google client id) -->
+                <StackPanel VerticalAlignment="Center" Margin="24" Visibility="{Binding ShowSetupView, Converter={StaticResource Vis}}">
+                    <TextBlock Text="&#xE7BA;" FontFamily="{DynamicResource IconFont}" FontSize="32" HorizontalAlignment="Center"
+                               Foreground="{DynamicResource Fg2}" />
+                    <TextBlock Text="Google sign-in isn't set up in this build" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,10,0,4" />
+                    <TextBlock Text="Add the Google client ID in Services\GoogleClient.cs (see README → Developer setup), then rebuild."
+                               TextWrapping="Wrap" TextAlignment="Center" FontSize="12" Foreground="{DynamicResource Fg2}" />
+                </StackPanel>
+
+                <!-- Connect Google Calendar -->
+                <StackPanel VerticalAlignment="Center" Margin="28" Visibility="{Binding ShowConnectView, Converter={StaticResource Vis}}">
+                    <TextBlock Text="&#xE787;" FontFamily="{DynamicResource IconFont}" FontSize="40" HorizontalAlignment="Center"
+                               Foreground="{DynamicResource Accent}" />
+                    <TextBlock Text="Your day at a glance" FontSize="15" FontWeight="SemiBold"
+                               HorizontalAlignment="Center" Margin="0,12,0,4" />
+                    <TextBlock Text="Connect Google to see your events for today and tomorrow, and your Google Tasks. Deadlines only reads them and never changes anything."
+                               TextWrapping="Wrap" TextAlignment="Center" FontSize="12" Foreground="{DynamicResource Fg2}" />
+
+                    <StackPanel Visibility="{Binding IsNotConnecting, Converter={StaticResource Vis}}">
+                        <Button Content="Connect Google Calendar" Command="{Binding ConnectCommand}" Margin="0,18,0,0"
+                                Padding="18,8" HorizontalAlignment="Center" FontWeight="SemiBold"
+                                Style="{DynamicResource AccentButtonStyle}" />
+                        <TextBlock Text="Opens Google in your browser. Click Allow, then come back here."
+                                   TextWrapping="Wrap" TextAlignment="Center" FontSize="11.5" Margin="0,10,0,0"
+                                   Foreground="{DynamicResource Fg2}" />
+                    </StackPanel>
+
+                    <StackPanel Visibility="{Binding IsConnecting, Converter={StaticResource Vis}}" Margin="0,18,0,0">
+                        <ProgressBar IsIndeterminate="True" Width="120" Height="4" />
+                        <TextBlock Text="Waiting for you to click Allow in the browser…" HorizontalAlignment="Center"
+                                   FontSize="12" Margin="0,10,0,0" />
+                        <Button Content="Cancel" Command="{Binding CancelConnectCommand}" Style="{StaticResource LinkButton}"
+                                HorizontalAlignment="Center" Margin="0,6,0,0" Foreground="{DynamicResource Fg2}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Empty list -->
+                <StackPanel VerticalAlignment="Center" Margin="24" Visibility="{Binding ShowEmpty, Converter={StaticResource Vis}}">
+                    <TextBlock Text="&#xE930;" FontFamily="{DynamicResource IconFont}" FontSize="36" HorizontalAlignment="Center"
+                               Foreground="{DynamicResource Fg2}" />
+                    <TextBlock Text="Nothing coming up" HorizontalAlignment="Center" Margin="0,10,0,4" />
+                    <TextBlock Text="{Binding EmptyHint}" TextWrapping="Wrap" TextAlignment="Center" FontSize="12"
+                               Foreground="{DynamicResource Fg2}" />
+                </StackPanel>
+
+                <!-- The list -->
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding ShowList, Converter={StaticResource Vis}}">
+                    <ItemsControl ItemsSource="{Binding Groups}" Margin="0,0,0,8">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:DeadlineGroup}">
+                                <StackPanel>
+                                    <TextBlock x:Name="h" Text="{Binding Title}" FontSize="11" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource Fg2}" Margin="14,12,14,3" />
+                                    <ItemsControl ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource RowTemplate}" />
+                                </StackPanel>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding IsOverdue}" Value="True">
+                                        <Setter TargetName="h" Property="Foreground" Value="{DynamicResource Red}" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+
+                <!-- Settings -->
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding ShowSettings, Converter={StaticResource Vis}}">
+                    <StackPanel Margin="14,10,14,14">
+                        <TextBlock Text="Calendars to watch" Style="{StaticResource SectionTitle}" />
+                        <ItemsControl ItemsSource="{Binding Calendars}" ItemTemplate="{StaticResource SourceToggleTemplate}" />
+
+                        <StackPanel Visibility="{Binding HasTaskLists, Converter={StaticResource Vis}}">
+                            <TextBlock Text="Task lists to watch" Style="{StaticResource SectionTitle}" Margin="0,12,0,6" />
+                            <ItemsControl ItemsSource="{Binding TaskLists}" ItemTemplate="{StaticResource SourceToggleTemplate}" />
+                        </StackPanel>
+
+                        <Border Height="1" Background="{DynamicResource Line}" Margin="0,10" />
+
+                        <DockPanel Margin="0,0,0,8">
+                            <TextBlock Text="Look ahead for tasks" VerticalAlignment="Center" />
+                            <ComboBox x:Name="LookAhead" HorizontalAlignment="Right" Width="130"
+                                      SelectedItem="{Binding DaysAhead}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding StringFormat={}{0} days}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </DockPanel>
+                        <CheckBox Content="Show overdue tasks (last 14 days)" IsChecked="{Binding ShowOverdue}" MinHeight="30" />
+                        <CheckBox Content="Launch at login" IsChecked="{Binding LaunchAtLogin}" MinHeight="30" />
+
+                        <Button Content="{Binding RestoreDoneLabel}" Command="{Binding RestoreDoneCommand}"
+                                HorizontalAlignment="Left" Margin="0,8,0,0"
+                                Visibility="{Binding HasDone, Converter={StaticResource Vis}}" />
+
+                        <Border Height="1" Background="{DynamicResource Line}" Margin="0,12" />
+
+                        <TextBlock Text="Google account" Style="{StaticResource SectionTitle}" />
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="Switch account" Command="{Binding SwitchAccountCommand}" Margin="0,0,8,0" />
+                            <Button Content="Disconnect" Command="{Binding DisconnectCommand}" />
+                        </StackPanel>
+
+                        <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource Fg2}" Margin="0,14,0,0"
+                                   Text="Events show for today and tomorrow and disappear when they end. Untick calendars you don’t want, such as Holidays or Birthdays." />
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+
+            <!-- Footer -->
+            <Border Grid.Row="3" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0">
+                <Grid Margin="6,6,6,6">
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="{Binding SettingsButtonLabel}" Command="{Binding ToggleSettingsCommand}"
+                                Style="{StaticResource LinkButton}"
+                                Visibility="{Binding IsConnected, Converter={StaticResource Vis}}" />
+                        <!-- Opacity, not visibility, so the footer never shifts (same as the Mac app). -->
+                        <ProgressBar IsIndeterminate="True" Width="36" Height="3" Margin="8,0,0,0" VerticalAlignment="Center">
+                            <ProgressBar.Style>
+                                <Style TargetType="ProgressBar" BasedOn="{StaticResource {x:Type ProgressBar}}">
+                                    <Setter Property="Opacity" Value="0" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsRefreshing}" Value="True">
+                                            <Setter Property="Opacity" Value="1" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ProgressBar.Style>
+                        </ProgressBar>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button Content="Google Calendar" Click="OpenGoogleCalendar_Click" Style="{StaticResource LinkButton}" />
+                        <Button Content="Quit" Click="Quit_Click" Style="{StaticResource LinkButton}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

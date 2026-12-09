@@ -1,0 +1,41 @@
+name: Release
+
+# Push a tag like v1.0.0 and GitHub builds Deadlines.exe and attaches it to a Release.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Test
+        run: dotnet test -c Release
+
+      # Not compressed on purpose: a compressed single-file exe unpacks into memory,
+      # about 117 MB vs 40 MB of the app's own memory, and this app runs all day.
+      - name: Publish single-file exe
+        shell: pwsh
+        run: |
+          $version = "${{ github.ref_name }}".TrimStart('v')
+          dotnet publish src/Deadlines/Deadlines.csproj -c Release -r win-x64 `
+            --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:Version=$version `
+            -o publish
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: publish/Deadlines.exe
+          generate_release_notes: true
