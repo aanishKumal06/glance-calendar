@@ -4,3 +4,6 @@ publish/
 *.user
 .vs/
 TestResults/
+
+# Google OAuth client (never commit)
+client_secrets.json

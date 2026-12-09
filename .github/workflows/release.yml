@@ -18,6 +18,19 @@ jobs:
         with:
           dotnet-version: 9.0.x
 
+      # The Google sign-in client comes from a repo secret and is built into the exe.
+      # Without it the release would only show "Google sign-in isn't set up", so stop instead.
+      - name: Write client_secrets.json
+        shell: pwsh
+        env:
+          GOOGLE_CLIENT_SECRETS: ${{ secrets.GOOGLE_CLIENT_SECRETS }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:GOOGLE_CLIENT_SECRETS)) {
+            Write-Error "Add the GOOGLE_CLIENT_SECRETS repository secret (contents of client_secrets.json)."
+            exit 1
+          }
+          Set-Content -Path client_secrets.json -Value $env:GOOGLE_CLIENT_SECRETS -Encoding utf8NoBOM
+
       - name: Test
         run: dotnet test -c Release
 

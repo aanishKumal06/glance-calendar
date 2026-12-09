@@ -39,7 +39,7 @@ public sealed class GoogleCalendarService
 
     private GoogleAuthorizationCodeFlow CreateFlow() => new(new GoogleAuthorizationCodeFlow.Initializer
     {
-        ClientSecrets = new ClientSecrets { ClientId = GoogleClient.ClientId, ClientSecret = GoogleClient.ClientSecret },
+        ClientSecrets = GoogleClient.Secrets ?? throw new InvalidOperationException($"{GoogleClient.FileName} not found"),
         Scopes = Scopes,
         DataStore = _store,
     });

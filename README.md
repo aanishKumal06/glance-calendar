@@ -41,8 +41,9 @@ Try the UI without Google: `$env:DEADLINES_DEMO = "1"; dotnet run --project src/
 1. Open [Google Cloud Console](https://console.cloud.google.com/), create a project (e.g. "Deadlines"), and enable the **Google Calendar API** and the **Google Tasks API**.
 2. **OAuth consent screen**: User type **External**. Fill in the app name and support email, and add the scopes `.../auth/calendar.readonly` and `.../auth/tasks.readonly`. While it's in *Testing*, add your own Google account under **Test users**.
 3. **Credentials → Create credentials → OAuth client ID → Desktop app**.
-4. Paste the client ID and client secret into `src/Deadlines/Services/GoogleClient.cs`. For desktop apps Google treats these as public, so they can live in the repo.
-5. To let anyone sign in without the warning, publish the app and submit it for verification. It needs a privacy policy page and a short demo video.
+4. On that client click **Download JSON**, rename the file to `client_secrets.json` and put it in the repo root (next to `DeadlinesForWindows.sln`). It's git-ignored, and every build embeds it into `Deadlines.exe`. Alternatively, put it next to `Deadlines.exe`.
+5. For GitHub releases: repo **Settings → Secrets and variables → Actions → New repository secret**, name `GOOGLE_CLIENT_SECRETS`, value = the whole contents of `client_secrets.json`. The release workflow writes the file before building.
+6. To let anyone sign in without the warning, publish the app and submit it for verification. It needs a privacy policy page and a short demo video.
 
 ### Release
 

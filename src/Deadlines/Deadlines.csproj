@@ -28,4 +28,10 @@
     <Using Remove="System.Drawing" />
   </ItemGroup>
 
+  <!-- Google sign-in client: built into the exe when client_secrets.json is at the repo root.
+       The file is git-ignored; GitHub releases write it from the GOOGLE_CLIENT_SECRETS secret. -->
+  <ItemGroup Condition="Exists('..\..\client_secrets.json')">
+    <EmbeddedResource Include="..\..\client_secrets.json" LogicalName="client_secrets.json" />
+  </ItemGroup>
+
 </Project>

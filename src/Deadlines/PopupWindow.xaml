@@ -167,7 +167,7 @@
                     <TextBlock Text="&#xE7BA;" FontFamily="{DynamicResource IconFont}" FontSize="32" HorizontalAlignment="Center"
                                Foreground="{DynamicResource Fg2}" />
                     <TextBlock Text="Google sign-in isn't set up in this build" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,10,0,4" />
-                    <TextBlock Text="Add the Google client ID in Services\GoogleClient.cs (see README → Developer setup), then rebuild."
+                    <TextBlock Text="Put client_secrets.json (from Google Cloud → Download JSON) next to Deadlines.exe, then restart it. See README → Developer setup."
                                TextWrapping="Wrap" TextAlignment="Center" FontSize="12" Foreground="{DynamicResource Fg2}" />
                 </StackPanel>
 
